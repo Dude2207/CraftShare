@@ -1,2 +1,5 @@
 design/
 *.bak
+companion/config.json
+companion/state.json
+__pycache__/

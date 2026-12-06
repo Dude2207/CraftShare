@@ -1,6 +1,6 @@
 -- CraftShare: Kern (Namespace, Datenbank, Hilfsfunktionen, Slash-Befehle)
 local ADDON, ns = ...
-ns.VERSION = "0.4.0"
+ns.VERSION = "0.5.0"
 ns.PREFIX = "CraftShare"
 
 local L = {}
@@ -227,6 +227,23 @@ function ns.ItemIcon(itemID)
 	return "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
+-- Symbol eines Rezepts: Ergebnis-Item, sonst Symbol des Zaubers (Verzauberungen), sonst fallback bzw. Fragezeichen
+function ns.RecipeIcon(id, rec, fallback)
+	if rec and rec.out and rec.out > 0 then return ns.ItemIcon(rec.out) end
+	local icon
+	if id then
+		if C_Spell and C_Spell.GetSpellTexture then
+			local ok, i = pcall(C_Spell.GetSpellTexture, id)
+			if ok then icon = i end
+		end
+		if not icon and GetSpellTexture then
+			local ok, i = pcall(GetSpellTexture, id)
+			if ok then icon = i end
+		end
+	end
+	return icon or fallback or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
 function ns.SpellName(id)
 	if not id then return nil end
 	if C_Spell and C_Spell.GetSpellName then
@@ -286,6 +303,13 @@ SlashCmdList["CRAFTSHARE"] = function(msg)
 		ns.Comm.Request()
 		ns.Comm.SendDigest()
 		ns.Print(T("Synchronisation angefordert.", "Sync requested."))
+	elseif cmd == "chatlog" then
+		ns.Chat.Debug()
+	elseif cmd == "chattest" then
+		-- Testzeile nur lokal einspeisen (nichts wird in den Chat geschrieben): /cs chattest <Absender> <Zeile>
+		local who, line = rest:match("^(%S+)%s+(.+)$")
+		if not who then return ns.Print("Aufruf: /cs chattest <Absender> [CS] N^...") end
+		ns.Print("Testzeile: " .. tostring(ns.Chat.Feed(line, who)))
 	elseif cmd == "post" then
 		ns.Mail.Debug()
 	elseif cmd == "ah" then

@@ -344,13 +344,22 @@ local function encode(o)
 	return s
 end
 
+-- Auftraege "an alle" laufen ueber den Gildenchat (Chat.lua), solange die Option an ist und man in einer Gilde ist
+local function chatRoute()
+	return ns.Chat and ns.Chat.Enabled() and IsInGuild and IsInGuild()
+end
+
 -- target: nur an diese Person (Nachreichen), sonst an den Empfaenger bzw. alle
 sendOrder = function(o, target)
 	local msg = encode(o)
 	if target then deliver(target, msg)
 	elseif o.to == "*" then
-		ns.Comm.Broadcast(msg)
-		ns.Relay.Store("*", msg)
+		if chatRoute() then
+			ns.Comm.Broadcast(msg, true) -- Gilde bekommt ihn ueber den Gildenchat, Gruppe und Freunde wie bisher
+		else
+			ns.Comm.Broadcast(msg)
+			ns.Relay.Store("*", msg)
+		end
 	else deliver(o.to, msg) end
 end
 
@@ -359,6 +368,7 @@ wantsOrder = function(o, name)
 	if o.from ~= ns.Me() or o.st ~= "open" or o.hold or ns.IsMine(name) then return false end
 	if o.declined and o.declined[name] then return false end -- hat schon abgelehnt
 	if o.to ~= "*" then return ns.ShortName(o.to) == name end
+	if chatRoute() then return false end -- wer spaeter online kommt, liest den Auftrag im Gildenchat
 	local c = ns.db.chars[name]
 	return not c or next(c.profs) == nil or c.profs[o.key] ~= nil
 end
@@ -401,6 +411,7 @@ function O.Create(spec)
 	if isDirect(o) then o.st, o.by, o.hold = "taken", o.to, true end
 	db()[id] = o
 	if not o.hold then sendOrder(o) end
+	if ns.Chat then ns.Chat.Poke() end
 	changed()
 	return o
 end
@@ -945,9 +956,10 @@ local function refreshOrderForm()
 	local COL = K.COL
 	-- Rezept
 	if R.rec then
-		w.recIcon:SetTexture(ns.ItemIcon(R.rec.out))
+		w.recIcon:SetTexture(ns.RecipeIcon(R.rid, R.rec))
 		w.recName:SetText(ns.RecipeName(R.rid, R.rec))
-		w.recProf:SetText(R.pname or "")
+		w.recProf:SetText((R.pname or "") .. ((R.rec.out and R.rec.out > 0) and ""
+			or ("  ·  " .. T("Verzauberung: wird beim Handel gewirkt", "Enchant: applied during a trade"))))
 	else
 		w.recIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
 		w.recName:SetText(T("Kein Rezept gewählt – unten suchen", "No recipe selected – search below"))
@@ -1221,7 +1233,7 @@ local LROW_W = LIST_W - 32
 
 local function paintOrderRow(row, o)
 	local inc = (o.from ~= me())
-	row.icon:SetTexture((o.out and o.out > 0) and ns.ItemIcon(o.out) or K.profIcon(o.key, o.pname))
+	row.icon:SetTexture(ns.RecipeIcon(o.rid, { out = o.out }, K.profIcon(o.key, o.pname)))
 	row.title:SetText(o.qty .. "× " .. O.Name(o))
 	local target
 	if o.to == "*" then target = T("an alle im Beruf ", "to everyone in ") .. (o.pname or "")

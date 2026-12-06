@@ -215,7 +215,14 @@ end
 local function stepCraft(o, ag)
 	local cr = o.cr or 0
 	local what = o.qty .. "× " .. O.Name(o)
-	local s = { title = ag and (partnerName(o) .. T(" stellt her", " crafts")) or what .. T(" herstellen", ": craft"), lines = {}, buttons = {} }
+	local enchant = not (o.out and o.out > 0) -- Verzauberungen wirkt man beim Handel auf den Gegenstand des Bestellers
+	local s = { lines = {}, buttons = {} }
+	if enchant then
+		s.title = ag and (partnerName(o) .. T(" verzaubert beim Handel", " enchants during the trade"))
+			or what .. T(" beim Handel verzaubern", ": enchant during the trade")
+	else
+		s.title = ag and (partnerName(o) .. T(" stellt her", " crafts")) or what .. T(" herstellen", ": craft")
+	end
 	local count = cr .. T(" von ", " of ") .. o.qty
 	if cr >= o.qty or o.sh then
 		s.state, s.chip = "done", o.qty .. T(" von ", " of ") .. o.qty
@@ -245,13 +252,23 @@ local function stepCraft(o, ag)
 		for _, e in ipairs(raw) do parts[#parts + 1] = K.itemText(e[1], e[2] * rest) end
 		s.hint = T("Rohstoffe dafür: ", "Raw materials: ") .. table.concat(parts, ", ")
 	end
-	-- Herstellen direkt aus dem Fenster
-	local n = math.min(rest, craftable(o.r))
-	s.buttons[1] = { text = n > 0 and (T("Herstellen (", "Craft (") .. n .. "×)") or T("Herstellen", "Craft"), main = n > 0,
-		enabled = n > 0, fn = function() Task.Craft(o, o.rid, n) end }
-	s.buttons[2] = { text = T("Beruf öffnen", "Open profession"), fn = function() Task.OpenProfession(o.key) end }
-	s.buttons[3] = { text = T("1× abhaken", "Tick off 1×"), fn = function() set(o, "cr", cr + 1) end }
-	if cr > 0 then s.buttons[4] = undo(function() set(o, "cr", cr - 1) end) end
+	if enchant then
+		-- keine Herstellen-Taste: die Verzauberung braucht den Gegenstand im Handelsfenster
+		local hint = T("Triff dich mit ", "Meet ") .. o.from .. T(" und öffne den Handel. Wirke die Verzauberung im Berufsfenster auf den Gegenstand im Handelsfenster; das wird automatisch gezählt.",
+			" and open a trade. Cast the enchant from the profession window on the item in the trade window; it is counted automatically.")
+		s.hint = s.hint and (hint .. "\n" .. s.hint) or hint
+		s.buttons[1] = { text = T("Beruf öffnen", "Open profession"), main = true, fn = function() Task.OpenProfession(o.key) end }
+		s.buttons[2] = { text = T("1× abhaken", "Tick off 1×"), fn = function() set(o, "cr", cr + 1) end }
+		if cr > 0 then s.buttons[3] = undo(function() set(o, "cr", cr - 1) end) end
+	else
+		-- Herstellen direkt aus dem Fenster
+		local n = math.min(rest, craftable(o.r))
+		s.buttons[1] = { text = n > 0 and (T("Herstellen (", "Craft (") .. n .. "×)") or T("Herstellen", "Craft"), main = n > 0,
+			enabled = n > 0, fn = function() Task.Craft(o, o.rid, n) end }
+		s.buttons[2] = { text = T("Beruf öffnen", "Open profession"), fn = function() Task.OpenProfession(o.key) end }
+		s.buttons[3] = { text = T("1× abhaken", "Tick off 1×"), fn = function() set(o, "cr", cr + 1) end }
+		if cr > 0 then s.buttons[4] = undo(function() set(o, "cr", cr - 1) end) end
+	end
 	-- am Bankschalter: fehlende Zutaten in die Taschen holen
 	if ns.Mail and ns.Mail.bankOpen then
 		local fetch = {}
@@ -812,7 +829,7 @@ function Task.Refresh()
 	end
 	local ag = O.Role(o) == "ag"
 	local head = win.head
-	head.icon:SetTexture((o.out and o.out > 0) and ns.ItemIcon(o.out) or K.profIcon(o.key, o.pname))
+	head.icon:SetTexture(ns.RecipeIcon(o.rid, { out = o.out }, K.profIcon(o.key, o.pname)))
 	head.title:SetText(o.qty .. "× " .. O.Name(o))
 	-- Zeitpunkt beim Besteller steht in der Auftrags-ID; sonst der Eingang beim eigenen Client
 	local at = tonumber(o.id:match("%-(%d+)%-%d+$")) or o.created

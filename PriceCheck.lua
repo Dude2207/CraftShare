@@ -233,7 +233,7 @@ end
 
 local function updateHead()
 	if cur then
-		W.icon:SetTexture(ns.ItemIcon(cur.rec.out))
+		W.icon:SetTexture(ns.RecipeIcon(cur.id, cur.rec))
 		W.icon:Show()
 		W.name:SetText(cur.name or "")
 		local prof = cur.crafters and cur.crafters[1] and cur.crafters[1].prof and cur.crafters[1].prof.name or ""

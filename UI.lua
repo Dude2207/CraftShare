@@ -644,7 +644,7 @@ local function paintRow(row, it)
 		local selected = (S.selKey == it.key and S.selRec == it.id)
 		setc(row.bg, selected and COL.sel or COL.row)
 		setc(row.bar, diffColor(it.diff, COL.orange))
-		row.ricon:SetTexture(ns.ItemIcon(it.rec.out))
+		row.ricon:SetTexture(ns.RecipeIcon(it.id, it.rec))
 		row.recName:SetText(it.name)
 		local inter = it.inter
 		row.recName:SetWidth(inter and (nameW - 110) or nameW)
@@ -940,7 +940,10 @@ local function recipeTooltip(row, it)
 	if it.rec.out and it.rec.out > 0 then
 		GameTooltip:SetHyperlink("item:" .. it.rec.out)
 	else
-		GameTooltip:AddLine(it.name, 1, 1, 1)
+		-- Verzauberung: Zauber-Tooltip, dazu der Hinweis auf den Handel
+		local shown = GameTooltip.SetSpellByID and pcall(GameTooltip.SetSpellByID, GameTooltip, it.id)
+		if not shown then GameTooltip:AddLine(it.name, 1, 1, 1) end
+		GameTooltip:AddLine(T("Wird beim Handel gewirkt, nicht verschickt.", "Applied during a trade, not mailed."), 0.91, 0.66, 0.42, true)
 	end
 	GameTooltip:Show()
 end
@@ -1161,8 +1164,8 @@ local function layout()
 		r.profsFS:SetPoint("LEFT", r, "RIGHT", px, 0)
 		r.profsFS:SetWidth(pw)
 	end
-	-- Platz zwischen Titel und Suchfeld (Suche, Optionen, Einklappen, X brauchen rechts 364)
-	W.sub:SetWidth(math.max(60, (w - 20) - 364 - 20 - math.ceil(W.title and W.title:GetStringWidth() or 140)))
+	-- Platz zwischen Titel und Suchfeld (Suche, Optionen, Einklappen, X brauchen rechts 312)
+	W.sub:SetWidth(math.max(60, (w - 20) - 312 - 20 - math.ceil(W.title and W.title:GetStringWidth() or 140)))
 end
 
 -- Eingeklappt ist nur die Kopfleiste zu sehen; die Oberkante bleibt dabei an ihrem Platz
@@ -1262,10 +1265,21 @@ local function build()
 	close:SetFrameLevel(top:GetFrameLevel() + 5)
 
 	-- Optionen: kleines Popup mit Sync und Auto-Sync
-	local optBtn = Btn(top, T("Optionen", "Options"), 74, 22, function()
+	local optBtn = Btn(top, "", 22, 22, function()
 		W.opts:SetShown(not W.opts:IsShown())
 	end)
 	optBtn:SetPoint("TOPRIGHT", -64, -6)
+	optBtn.icon = optBtn:CreateTexture(nil, "OVERLAY")
+	optBtn.icon:SetSize(16, 16)
+	optBtn.icon:SetPoint("CENTER", 0, 0)
+	optBtn.icon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+	optBtn.icon:SetVertexColor(COL.gold[1], COL.gold[2], COL.gold[3])
+	optBtn:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:AddLine(T("Optionen", "Options"), 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	optBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	-- Einklappen: zwischen Optionen und X
 	W.collapseBtn = Btn(top, "", 22, 22, function()
 		folded = not folded
@@ -1382,7 +1396,6 @@ local function build()
 	local amt = FS(W.opts, 11, COL.text)
 	amt:SetPoint("LEFT", W.autoMailChk, "RIGHT", 2, 0)
 	amt:SetText(T("Post automatisch vorbereiten", "Prepare mail automatically"))
-
 	local sbox = Box(top, COL.black, COL.border)
 	sbox:SetPoint("RIGHT", optBtn, "LEFT", -8, 0)
 	sbox:SetSize(210, 22)

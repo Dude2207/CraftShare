@@ -188,8 +188,11 @@ function Comm.Send(text, channel, target)
 	enqueue(text, channel, target)
 end
 
-function Comm.Broadcast(text)
-	for _, tg in ipairs(targets()) do enqueue(text, tg[1], tg[2]) end
+-- skipGuild: nicht an die Gilde (die bekommt es auf anderem Weg), nur Gruppe/Freunde
+function Comm.Broadcast(text, skipGuild)
+	for _, tg in ipairs(targets()) do
+		if not (skipGuild and tg[1] == "GUILD") then enqueue(text, tg[1], tg[2]) end
+	end
 end
 
 function Comm.Request(channel, target)

@@ -52,6 +52,7 @@ function H.Add(o, result, opts)
 	local me = ns.Me()
 	local crafter = o.by or opts.partner or (o.to ~= "*" and o.to or nil)
 	if o.from == me then
+		if ns.Chat then ns.Chat.Result(o, result) end
 		put(entryFor(o, result, me, "ag", crafter))
 		if crafter and ns.IsMine(crafter) and crafter ~= me then put(entryFor(o, result, crafter, "an", me)) end
 	elseif o.by == me or opts.crafter then
@@ -80,7 +81,7 @@ local function paint(row, e)
 	local res = RESULT[e.result] or RESULT.done
 	row.item = e
 	row.bar:SetColorTexture(res[3][1], res[3][2], res[3][3], 1)
-	row.icon:SetTexture((e.out and e.out > 0) and ns.ItemIcon(e.out) or K.profIcon(e.key, e.pname))
+	row.icon:SetTexture(ns.RecipeIcon(e.rid, { out = e.out }, K.profIcon(e.key, e.pname)))
 	row.title:SetText("|cff9a8f7e#" .. ns.Mail.Code(e.id) .. "|r  " .. e.qty .. "× " .. name(e))
 	local who = e.partner and ((e.role == "ag" and T("bei ", "with ") or T("für ", "for ")) .. e.partner)
 		or T("an alle im Beruf", "to everyone in the profession")

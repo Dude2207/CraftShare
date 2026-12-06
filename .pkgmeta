@@ -1,1 +1,5 @@
 package-as: CraftShare
+ignore:
+  - web
+  - companion
+  - design
