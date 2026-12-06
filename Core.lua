@@ -1,6 +1,6 @@
 -- CraftShare: Kern (Namespace, Datenbank, Hilfsfunktionen, Slash-Befehle)
 local ADDON, ns = ...
-ns.VERSION = "0.5.0"
+ns.VERSION = "0.5.1"
 ns.PREFIX = "CraftShare"
 
 local L = {}
@@ -303,13 +303,6 @@ SlashCmdList["CRAFTSHARE"] = function(msg)
 		ns.Comm.Request()
 		ns.Comm.SendDigest()
 		ns.Print(T("Synchronisation angefordert.", "Sync requested."))
-	elseif cmd == "chatlog" then
-		ns.Chat.Debug()
-	elseif cmd == "chattest" then
-		-- Testzeile nur lokal einspeisen (nichts wird in den Chat geschrieben): /cs chattest <Absender> <Zeile>
-		local who, line = rest:match("^(%S+)%s+(.+)$")
-		if not who then return ns.Print("Aufruf: /cs chattest <Absender> [CS] N^...") end
-		ns.Print("Testzeile: " .. tostring(ns.Chat.Feed(line, who)))
 	elseif cmd == "post" then
 		ns.Mail.Debug()
 	elseif cmd == "ah" then

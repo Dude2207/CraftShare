@@ -344,22 +344,13 @@ local function encode(o)
 	return s
 end
 
--- Auftraege "an alle" laufen ueber den Gildenchat (Chat.lua), solange die Option an ist und man in einer Gilde ist
-local function chatRoute()
-	return ns.Chat and ns.Chat.Enabled() and IsInGuild and IsInGuild()
-end
-
 -- target: nur an diese Person (Nachreichen), sonst an den Empfaenger bzw. alle
 sendOrder = function(o, target)
 	local msg = encode(o)
 	if target then deliver(target, msg)
 	elseif o.to == "*" then
-		if chatRoute() then
-			ns.Comm.Broadcast(msg, true) -- Gilde bekommt ihn ueber den Gildenchat, Gruppe und Freunde wie bisher
-		else
-			ns.Comm.Broadcast(msg)
-			ns.Relay.Store("*", msg)
-		end
+		ns.Comm.Broadcast(msg)
+		ns.Relay.Store("*", msg)
 	else deliver(o.to, msg) end
 end
 
@@ -368,7 +359,6 @@ wantsOrder = function(o, name)
 	if o.from ~= ns.Me() or o.st ~= "open" or o.hold or ns.IsMine(name) then return false end
 	if o.declined and o.declined[name] then return false end -- hat schon abgelehnt
 	if o.to ~= "*" then return ns.ShortName(o.to) == name end
-	if chatRoute() then return false end -- wer spaeter online kommt, liest den Auftrag im Gildenchat
 	local c = ns.db.chars[name]
 	return not c or next(c.profs) == nil or c.profs[o.key] ~= nil
 end
@@ -411,7 +401,6 @@ function O.Create(spec)
 	if isDirect(o) then o.st, o.by, o.hold = "taken", o.to, true end
 	db()[id] = o
 	if not o.hold then sendOrder(o) end
-	if ns.Chat then ns.Chat.Poke() end
 	changed()
 	return o
 end

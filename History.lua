@@ -52,7 +52,6 @@ function H.Add(o, result, opts)
 	local me = ns.Me()
 	local crafter = o.by or opts.partner or (o.to ~= "*" and o.to or nil)
 	if o.from == me then
-		if ns.Chat then ns.Chat.Result(o, result) end
 		put(entryFor(o, result, me, "ag", crafter))
 		if crafter and ns.IsMine(crafter) and crafter ~= me then put(entryFor(o, result, crafter, "an", me)) end
 	elseif o.by == me or opts.crafter then
