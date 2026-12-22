@@ -1,6 +1,6 @@
 -- CraftShare: Kern (Namespace, Datenbank, Hilfsfunktionen, Slash-Befehle)
 local ADDON, ns = ...
-ns.VERSION = "0.5.1"
+ns.VERSION = "0.5.2"
 ns.PREFIX = "CraftShare"
 
 local L = {}
@@ -340,7 +340,7 @@ end
 
 -- ---------------------------------------------------------------- Tastenbelegung
 BINDING_HEADER_CRAFTSHARE = "Guild CraftShare"
-BINDING_NAME_CRAFTSHARE_TOGGLE = ns.T("Fenster ein-/ausblenden", "Toggle window")
+BINDING_NAME_CRAFTSHARE_TOGGLE = ns.T("Guild CraftShare: Fenster ein-/ausblenden", "Guild CraftShare: toggle window")
 
 function CraftShare_Toggle()
 	if ns.UI and ns.UI.Toggle then ns.UI.Toggle() end
